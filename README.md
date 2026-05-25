@@ -1,77 +1,65 @@
 # NexusMods MCP Server
 
-NexusMods için [Model Context Protocol](https://modelcontextprotocol.io/) sunucusu. Claude gibi AI asistanların NexusMods'ta mod araması, detay çekmesi, dosya listesi alması ve indirmesi için kullanılır.
+A [Model Context Protocol](https://modelcontextprotocol.io/) server for NexusMods. Lets AI assistants like Claude search mods, fetch details, list files, and download them — without an API key.
 
-**API key gerekmez.** Oturum çerezleriyle çalışır.
+## Tools
 
-## Özellikler
+| Tool | Description |
+|------|-------------|
+| `search_mods` | Search mods by game and query |
+| `list_mods` | Browse a game's mods by sort order |
+| `get_mod_details` | Get mod info (author, version, download count, etc.) |
+| `list_mod_files` | List downloadable files for a mod |
+| `get_download_url` | Get a direct CDN download URL |
+| `download_file` | Download a mod file to disk |
+| `list_games` | Search games on NexusMods |
+| `login` | Open real Chrome, log in, save session cookies |
+| `clear_session` | Clear saved session cookies |
+| `test_session` | Check whether the current session is valid |
 
-| Tool | Açıklama |
-|------|----------|
-| `search_mods` | Oyun ve sorguya göre mod ara |
-| `list_mods` | Bir oyunun modlarını gözat (sıralamaya göre) |
-| `get_mod_details` | Mod detayları (yazar, versiyon, indirme sayısı vb.) |
-| `list_mod_files` | Bir modun indirilebilir dosyalarını listele |
-| `get_download_url` | CDN indirme URL'si al |
-| `download_file` | Mod dosyasını diske indir |
-| `list_games` | NexusMods'taki oyunları ara |
-| `login` | Gerçek Chrome açarak oturum aç, çerezleri kaydet |
-| `clear_session` | Kaydedilmiş oturumu temizle |
-| `test_session` | Mevcut oturumun geçerli olup olmadığını kontrol et |
+## Setup
 
-## Kurulum
-
-### Gereksinimler
+### Requirements
 
 - Python 3.12+
-- Google Chrome (oturum açma için)
+- Google Chrome (for `login`)
 
-### Bağımlılıklar
+### Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### Claude Code ile kullanım
+### Register with Claude Code
 
-`.claude/settings.json` dosyasına ekle:
+Add to `.claude/settings.json`:
 
 ```json
 {
   "mcpServers": {
     "nexusmods": {
       "command": "python",
-      "args": ["C:/path/to/nexus_scraper/server.py"]
+      "args": ["/path/to/nexus_scraper/server.py"]
     }
   }
 }
 ```
 
-## Oturum Açma
+## Authentication
 
-İlk kullanımda `login` tool'unu çağır:
+Run `login()` on first use. A Chrome window will open — log into NexusMods, and the browser closes automatically once the session is detected. Cookies are saved to `cookies.json`.
 
-```
-login()
-```
+Check your session anytime with `test_session()`.
 
-Chrome açılır → NexusMods'a giriş yap → tarayıcı otomatik kapanır → `cookies.json` oluşturulur.
+## How it works
 
-Oturumu test etmek için:
+- **Cloudflare bypass:** `curl_cffi` with Chrome TLS fingerprint impersonation (`chrome136`)
+- **Data:** NexusMods public GraphQL endpoint at `next.nexusmods.com/api/graphql` — no API key needed
+- **Downloads:** CDN URLs extracted from the NexusMods DownloadPopUp widget
+- **Login:** Real Chrome launched via subprocess + cookie capture over Chrome DevTools Protocol (CDP)
 
-```
-test_session()
-```
+## Notes
 
-## Teknik Detaylar
-
-- **Cloudflare bypass:** `curl_cffi` ile Chrome TLS parmak izi taklidi (`chrome136`)
-- **Veri kaynağı:** `next.nexusmods.com/api/graphql` (public GraphQL endpoint, API key yok)
-- **İndirme:** NexusMods DownloadPopUp widget'ından CDN URL'si alınır
-- **Oturum açma:** Subprocess ile gerçek Chrome + Chrome DevTools Protocol (CDP) üzerinden çerez yakalama
-
-## Notlar
-
-- `cookies.json` kişisel oturum verisi içerir, **commit etme**
-- İndirme için NexusMods hesabı gerekir (ücretsiz üyelik yeterli, premium gerekmez)
-- Çerezlerin süresi dolduğunda `login()` tool'unu tekrar çalıştır
+- `cookies.json` contains your personal session — do not commit it
+- A free NexusMods account is enough; premium is not required
+- Re-run `login()` when your session expires
